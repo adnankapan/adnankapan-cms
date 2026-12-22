@@ -1,0 +1,9 @@
+{
+  "backend": {
+    "name": "github",
+    "repo": "adnankapan/adnankapan-web",
+    "branch": "experiment/obsidian-gallery",
+    "auth_methods": ["token"],
+    "private_config": ".cms/config.json"
+  }
+}

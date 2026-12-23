@@ -5,10 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
+
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'none';
+    script-src 'self' https://unpkg.com;
+    style-src 'self' 'unsafe-inline';
+    font-src 'self' https://cdn.jsdelivr.net;
+    img-src 'self' blob: data: https://*.githubusercontent.com https://github.com https://adnankapan.com;
+    connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://github.com https://*.githubusercontent.com https://www.githubstatus.com;
+    media-src blob:;
+    frame-src blob:;
+    worker-src 'self' blob:;
+    manifest-src blob:;
+    object-src 'none';
+    base-uri 'none';
+    form-action 'none';
+  ">
+
   <title>Adnan Kapan | Yönetim Paneli</title>
   <link rel="cms-config-url" href="./config.json" type="application/json">
 </head>
 <body>
-  <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+  <script
+    src="https://unpkg.com/@sveltia/cms@5.19.0/dist/sveltia-cms.js"
+    integrity="sha384-zPz+rcwNWDX9ln3lSU1DFuZnQHZk4OESg3GCmyjqSFXrBYK/x0DNYjJAgBp59LNg"
+    crossorigin="anonymous">
+  </script>
 </body>
 </html>

@@ -6,21 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
 
-  <meta http-equiv="Content-Security-Policy" content="
-    default-src 'none';
-    script-src 'self' https://unpkg.com;
-    style-src 'self' 'unsafe-inline';
-    font-src 'self' https://cdn.jsdelivr.net;
-    img-src 'self' blob: data: https://*.githubusercontent.com https://github.com https://adnankapan.com;
-    connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://github.com https://*.githubusercontent.com https://www.githubstatus.com;
-    media-src blob:;
-    frame-src blob:;
-    worker-src 'self' blob:;
-    manifest-src blob:;
-    object-src 'none';
-    base-uri 'none';
-    form-action 'none';
-  ">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com 'sha384-B3BbHqgwFKezcVnunsRURGllF/oWxzndJNnchLdnWi9/5xeLqUQ810DghW60KQOj'; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data: https://*.githubusercontent.com https://github.com https://adnankapan.com; connect-src 'self' blob: data: https://unpkg.com https://api.github.com https://github.com https://*.githubusercontent.com https://www.githubstatus.com; media-src blob:; frame-src blob:; worker-src 'self' blob:; manifest-src blob:; object-src 'none'; base-uri 'none'; form-action 'none';">
 
   <title>Adnan Kapan | Yönetim Paneli</title>
   <link rel="cms-config-url" href="./config.json" type="application/json">
@@ -31,5 +17,108 @@
     integrity="sha384-zPz+rcwNWDX9ln3lSU1DFuZnQHZk4OESg3GCmyjqSFXrBYK/x0DNYjJAgBp59LNg"
     crossorigin="anonymous">
   </script>
+  <script id="ak-article-photo-editor">
+(function () {
+  "use strict";
+  if (!window.CMS || typeof window.CMS.registerEditorComponent !== "function") {
+    console.error("Yazı Fotoğrafı: CMS bileşen API'si bulunamadı.");
+    return;
+  }
+
+  const clean = value => String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+  const escapeHtml = value => clean(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+  const decodeHtml = value => String(value ?? "").replace(/&(?:amp|lt|gt|quot|#39);/g, entity => ({
+    "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'"
+  })[entity]);
+
+  const widthValue = value => {
+    const n = Number(value);
+    return Number.isFinite(n) && value !== "" && value != null
+      ? Math.min(100, Math.max(10, Math.round(n))) : 60;
+  };
+  const alignValue = value => ["left", "center", "right"].includes(value) ? value : "center";
+  // CMS'deki yerel, yayınlanan medya yolu. Harici ve çalıştırılabilir URL'leri kabul etme.
+  const imagePath = value => {
+    const path = clean(value);
+    return /^\/(?!\/)/.test(path) && !/[\\\x00-\x1f]/.test(path) ? path : "";
+  };
+  const className = (width, alignment) =>
+    "ak-article-photo ak-photo-align-" + alignValue(alignment) + " ak-photo-width-" + widthValue(width);
+
+  const toBlock = (data = {}) => {
+    const { image, alt, caption, width, alignment } = data;
+    return '<figure class="' + className(width, alignment) +
+      '"><img src="' + escapeHtml(imagePath(image)) + '" alt="' + escapeHtml(alt) +
+      '" loading="lazy" decoding="async"><figcaption>' + escapeHtml(caption) + '</figcaption></figure>';
+  };
+
+  const toPreview = (data = {}) => {
+    const { image, alt, caption, width, alignment } = data;
+    const figure = document.createElement("figure");
+    figure.className = className(width, alignment);
+    figure.style.width = widthValue(width) + "%";
+    figure.style.maxWidth = "100%";
+    figure.style.marginBlock = "1.5em";
+    const align = alignValue(alignment);
+    figure.style.marginLeft = align === "left" ? "0" : "auto";
+    figure.style.marginRight = align === "right" ? "0" : "auto";
+    const path = imagePath(image);
+    if (path) {
+      const img = document.createElement("img");
+      img.setAttribute("src", path);
+      img.setAttribute("alt", clean(alt));
+      img.style.display = "block";
+      img.style.width = "100%";
+      img.style.height = "auto";
+      figure.append(img);
+    } else {
+      const placeholder = document.createElement("span");
+      placeholder.textContent = "Fotoğraf seç";
+      figure.append(placeholder);
+    }
+    if (clean(caption)) {
+      const description = document.createElement("figcaption");
+      description.textContent = clean(caption);
+      description.style.fontSize = "0.85em";
+      description.style.marginTop = "0.5em";
+      figure.append(description);
+    }
+    return figure;
+  };
+
+  window.CMS.registerEditorComponent({
+    id: "ak-article-photo",
+    label: "Yazı Fotoğrafı",
+    icon: "photo_size_select_large",
+    trigger: "button",
+    fields: [
+      { name: "image", label: "Fotoğraf", widget: "image", required: true },
+      { name: "alt", label: "Alternatif metin", widget: "string", required: false },
+      { name: "caption", label: "Fotoğraf açıklaması", widget: "string", required: false },
+      { name: "width", label: "Görünüm genişliği (%)", widget: "number",
+        value_type: "int", min: 10, max: 100, step: 1, default: 60 },
+      { name: "alignment", label: "Hizalama", widget: "select", default: "center",
+        options: [
+          { label: "Sol", value: "left" },
+          { label: "Orta", value: "center" },
+          { label: "Sağ", value: "right" }
+        ]
+      }
+    ],
+    pattern: /^<figure class="ak-article-photo ak-photo-align-(left|center|right) ak-photo-width-(\d+)"><img src="([^"]*)" alt="([^"]*)" loading="lazy" decoding="async"><figcaption>([^\r\n]*?)<\/figcaption><\/figure>$/m,
+    fromBlock: match => ({
+      alignment: alignValue(match[1]),
+      width: widthValue(match[2]),
+      image: imagePath(decodeHtml(match[3])),
+      alt: decodeHtml(match[4]),
+      caption: decodeHtml(match[5])
+    }),
+    toBlock,
+    toPreview
+  });
+})();
+</script>
 </body>
 </html>
